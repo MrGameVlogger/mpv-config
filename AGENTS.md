@@ -216,11 +216,14 @@ parts (Material icon data Apache-2.0, mpv `osc.lua` base terms, see its repo
 - Fork of https://github.com/po5/thumbfast with Jellyfin Trickplay support.
   It fetches server-side thumbnails for Jellyfin streams instead of spawning
   a subprocess, and falls back to the normal thumbfast subprocess otherwise.
-- Requires `curl` (via PATH) and `ffmpeg` (auto-resolved at startup from
-  common paths, Homebrew first) for Trickplay.
+- Requires `curl` and `ffmpeg` for Trickplay. Both are resolved at startup by
+  probing the common install locations per OS (Homebrew, MacPorts, Nix, Snap,
+  pkgsrc, `/usr/bin`; winget, Scoop, Chocolatey, `C:\ffmpeg\bin`, `System32`),
+  then PATH. `ffmpeg_path` and `curl_path` in `script-opts/thumbfast.conf`
+  override the probe for unusual installs.
 - Config: script-opts/thumbfast.conf
 - Upstream backup: `backup/thumbfast-upstream.lua` (verified exact copy from GitHub; kept out of `scripts/` because mpv attempts to load every file there).
-- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.2.1),
+- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.0),
   kept byte-identical with its `thumbfast-jellyfin.lua`. (A one-time
   `--demuxer-readahead-secs=600` and `--demuxer-max-bytes=2048MiB` worker
   patch was dropped when the byte-identical sync began; the worker's demuxer
