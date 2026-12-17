@@ -1,6 +1,7 @@
 # MPV configuration notes
 
 ## System
+
 - macOS, Apple M2 Max (Mac14,6), 3456x2234 Retina display at 120Hz
 - 12-core (8 Performance + 4 Efficiency), 64 GB RAM
 - mpv via Homebrew (currently v0.42.0), Vulkan rendering through MoltenVK
@@ -9,11 +10,13 @@
   mpv and talks to jf-mpv-osc over script messages). jellyfin.lua is disabled.
 
 ## Backup
+
 - Public GitHub repository: https://github.com/MrGameVlogger/mpv-config
 - Excludes (see .gitignore): `.DS_Store`, `mpv.log`, `watch_later/`,
   `watch_history.jsonl`, `script-opts/jellyfin.conf`, `sponsorblock.txt`
 
 ## Releases and vendored-script sync
+
 - This repo has no release cycle: the live artifact is the git clone at
   `~/.config/mpv`. Deploying means running `git -C ~/.config/mpv pull origin main`
   after a PR merges. Never edit the live tree without a PR. It must stay
@@ -33,6 +36,7 @@
 - All changes go through PRs, even docs.
 
 ## Configuration philosophy
+
 - Do NOT remove or change settings without asking, even if they appear unused.
 - Keep config clean but don't sacrifice functionality for minimalism.
 - When making changes, explain what and why before editing.
@@ -41,6 +45,7 @@
 ## Known issues and quirks
 
 ### MoltenVK display timing
+
 - MoltenVK's VK_GOOGLE_display_timing extension has issues with some display-sync modes.
 - `display-resample` works but has occasional missed vsyncs (100-600 per session observed).
 - `interpolation=yes` requires a display-sync mode but is disabled because it causes frame drops and is bad for anime.
@@ -48,6 +53,7 @@
 - Display-sync only helps for non-integer ratios (for example 25fps PAL), which is not our content.
 
 ### Hardware decoding
+
 - `hwdec=auto-copy` is required (not zero-copy) because scripts need CPU-side frame access.
 - `hwdec=videotoolbox` (zero-copy) was tested but results were inconclusive. It was tested during the display-sync debugging period, so the frame drops observed may have been caused by the broken display timing rather than the decode mode itself.
 - `hwdec-codecs=all` enables hardware decoding for all codecs.
@@ -55,11 +61,13 @@
 - `vd-lavc-threads=0` auto-detects the decoder thread count (was hardcoded to 8).
 
 ### FFmpeg 9.0
+
 - Upgraded from 8.x to 9.0 via Homebrew revision bump (mpv 0.41.0_8).
 - Introduced `mmco: unref short failure` errors in the H.264 decoder with VideoToolbox.
 - Root cause was the broken MoltenVK display timing, not a standalone ffmpeg bug. The mmco errors were a symptom of the timing issue.
 
 ### Content-specific notes
+
 - 10-bit H.264 content (BDRips like Toradora) outputs `p010` pixel format.
 - 8-bit content outputs `nv12`, which is less GPU-intensive.
 - The shader chain handles both but is more demanding on 10-bit content.
@@ -68,10 +76,12 @@
 ## mpv.conf structure
 
 ### Audio
+
 - `ao=coreaudio` is the macOS audio output.
 - `volume-max=200` allows volume above 100%.
 
 ### Video output
+
 - `vo=gpu-next` is the libplacebo-based renderer (default in mpv 0.41)
 - `gpu-api=vulkan` selects the Vulkan backend via MoltenVK
 - `gpu-context=macvk` selects the macOS Vulkan context
@@ -81,10 +91,12 @@
 - `video-latency-hacks=yes` reduces latency (safe without display-sync)
 
 ### Deband
+
 - `deband=no` is the default. The `n` key toggles deband at runtime.
 - `deband-iterations=4`, `deband-range=24`, `deband-grain=16` are configured for when the toggle is active. Do NOT remove these.
 
 ### Cache
+
 - `demuxer-max-bytes=8192M` is intentionally high for Jellyfin streaming over the network.
 - `demuxer-max-back-bytes=2048M` allows a large rewinding buffer.
 - `demuxer-readahead-secs=90` buffers 90 seconds ahead for streaming.
@@ -92,6 +104,7 @@
 - `cache-pause=yes` pauses playback when the buffer is empty (prevents playback issues during streaming).
 
 ### Playback
+
 - `video-sync=audio` is audio-driven sync (display-sync is broken on MoltenVK).
 - `interpolation=no` is disabled (it requires a display-sync mode).
 - `hr-seek=absolute` gives precise seeking.
@@ -103,6 +116,7 @@
 - `reset-on-next-file=audio-delay,mute,pause,speed,sub-delay` resets those between files.
 
 ### Screenshots
+
 - `screenshot-format=png` saves PNG for lossless screenshots.
 - `screenshot-dir="~/Pictures/mpv"` is the save location.
 - `screenshot-template="%F-%p-%n"` is the filename format.
@@ -110,9 +124,11 @@
 - `screenshot-tag-colorspace=yes` tags colorspace in screenshots.
 
 ### Logging
+
 - `log-file=~~/mpv.log` is the log file location (overwritten each session).
 
 ### Window
+
 - `fullscreen=yes` starts in fullscreen.
 - `osc=no` disables the built-in OSC because trickplay-jf-osc.lua replaces it.
 - `border=no` gives a borderless window.
@@ -125,6 +141,7 @@
 - `macos-fs-animation-duration=0` disables the macOS fullscreen animation.
 
 ### Subtitles
+
 - `blend-subtitles=yes` composites subtitles on the CPU (`=video` would move it to the GPU).
 - `sub-gauss=1.0` blurs subtitles slightly for readability.
 - `sub-ass-override=no` keeps ASS subtitle styling intact.
@@ -142,33 +159,39 @@
   one. That is why `LICENSE-GandhiSans.txt` sits at the repo root.
 
 ### Languages
+
 - Subtitle priority: enm (Middle English), eng, en (honorifics before English).
 - Audio priority: ja, jp, jpn (Japanese first).
 - Dub config is commented out. Switch manually when needed.
 
 ### yt-dlp
+
 - Format preference: HEVC 4K, then VP9 4K, then AV1 1080p, then best.
 - Uses aria2c as external downloader.
 
 ### Profiles (conditional auto-profiles)
 
 #### [HDR]
+
 - Triggers when content has PQ or HLG gamma (HDR content).
 - Uses bt.2446a tone mapping (fallback if display can't handle HDR natively).
 - `target-peak=1600` is tuned for the M2 Max XDR display peak brightness.
 - `target-colorspace-hint=yes` signals HDR passthrough to the display.
 
 #### [4K]
+
 - Triggers when height >= 2160.
 - Applies CfL_Prediction and SSimSuperRes shaders.
 - Does NOT use ravu-zoom (native resolution doesn't need upscaling).
 
 #### [1080p-1440p]
+
 - Triggers when height >= 1080 and < 2160.
 - Applies the full shader chain: ravu-zoom, CfL_Prediction, and SSimSuperRes.
 - This is the most common profile for anime BDRips.
 
 #### [Sub-1080p]
+
 - Triggers when height < 1080.
 - Uses the same full shader chain as 1080p-1440p.
 - ravu-zoom handles the larger upscale factor.
@@ -189,6 +212,7 @@ or renting them. See `LICENSE-GandhiSans.txt`, generated from the license
 record embedded in the font files themselves.
 
 ### trickplay-jf-osc.lua
+
 - Jellyfin-styled OSC with built-in Trickplay support.
 - Maintained at https://github.com/MrGameVlogger/jf-mpv-osc (originally from
   https://github.com/iwalton3/jf-mpv-osc). Vendored here byte-identical.
@@ -203,6 +227,7 @@ record embedded in the font files themselves.
   the subtitle style rows edit mpv's sub-scale, sub-pos and sub-color.
 
 ### modernx.lua (v0.4.7) (disabled)
+
 - On-screen controller replacement by zydezu.
 - Repo: https://github.com/zydezu/ModernX
 - Parked at `backup/modernx.lua.disabled` (out of `scripts/`, because mpv attempts to load every file there).
@@ -210,6 +235,7 @@ record embedded in the font files themselves.
 - Re-enable by moving it back to `scripts/modernx.lua` and disabling trickplay-jf-osc.lua.
 
 ### jellyfin.lua (disabled)
+
 - Jellyfin playback integration by EmperorPenguin18.
 - Repo: https://github.com/EmperorPenguin18/mpv-jellyfin
 - Parked at `backup/jellyfin.lua.disabled` (out of `scripts/`). Jellyfin MPV Play handles
@@ -217,12 +243,14 @@ record embedded in the font files themselves.
 - Config: script-opts/jellyfin.conf.example (copy to jellyfin.conf to use)
 
 ### sponsorblock.lua
+
 - SponsorBlock segment skipping, zydezu's fork for modernx integration.
 - Repo: https://github.com/zydezu/mpvconfig/blob/main/scripts/sponsorblock.lua
 - Companion files: sponsorblock_shared/main.lua, sponsorblock_shared/sponsorblock.py
 - Config: script-opts/sponsorblock.conf
 
 ### thumbfast.lua
+
 - Video thumbnail generation on seekbar hover.
 - Fork of https://github.com/po5/thumbfast with Jellyfin Trickplay support.
   It fetches server-side thumbnails for Jellyfin streams instead of spawning
@@ -242,32 +270,38 @@ record embedded in the font files themselves.
 - Standalone release: https://github.com/MrGameVlogger/thumbfast-jellyfin
 
 ### trackselect.lua
+
 - Track selection helper. Selects non-dub audio and subtitle tracks automatically.
 - Repo: https://github.com/po5/trackselect
 - Config: script-opts/trackselect.conf
 
 ### autocrop.lua (disabled)
+
 - Stock mpv script for automatic black bar detection and cropping.
 - Currently parked at `backup/autocrop.lua.disabled` (out of `scripts/`).
 - Disabled because it caused pixel format toggling between p010 and yuv420p10 with hwdec=auto-copy.
 - If re-enabled, it may cause constant GPU pipeline switching with 10-bit content.
 
 ## Shaders
+
 All shaders are in the `shaders/` directory and applied via conditional profiles.
 
 ### ravu-zoom-ar-r3.hook
+
 - High-quality upscaling shader from the RAVU family.
 - Handles both luma and chroma upscaling.
 - Applied for content below native display resolution.
 - Source: https://github.com/bjin/mpv-prescalers (file: ravu-zoom-ar-r3.hook in repo root)
 
 ### CfL_Prediction.glsl
+
 - Chroma from luma prediction by João Chrisóstomo.
 - Reconstructs chroma signal from luma information for better chroma upsampling.
 - Applied to all content.
 - Source: https://github.com/Artoriuz/glsl-chroma-from-luma-prediction
 
 ### SSimSuperRes.glsl
+
 - Super-resolution shader by Shiandow.
 - Sharpens detail based on structural similarity (SSIM).
 - 4 render passes (2 downscale, variance, and a 3x3 final).
@@ -275,6 +309,7 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 - Source: Originally from igv/SSimSuperRes (repo no longer available on GitHub). Commonly distributed through mpv community shader collections.
 
 ### Other available shaders (not in auto-profiles, toggled via keybinds)
+
 - ArtCNN_C4F16.glsl. Neural network upscaling by João Chrisóstomo and Kacper Michajłow. Source: https://github.com/Artoriuz/ArtCNN
 - SSimDownscaler.glsl. High-quality downscaling by Shiandow. Source: Originally from igv/SSimDownscaler (repo no longer available). Commonly distributed through mpv community.
 - adaptive-sharpen.glsl. Adaptive sharpening filter by bacondither. Source: https://github.com/bacondither/Adaptive-sharpen
@@ -282,6 +317,7 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 ## Troubleshooting
 
 ### Frame drops
+
 1. Check `DS:` or `Dropped:` in the status line.
 2. If `DS:` shows a number far from expected (5.0 for 120Hz/24fps), it's a display timing issue.
 3. Verify `video-sync=audio` is active.
@@ -289,10 +325,12 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 5. Check for `mmco: unref short failure` errors in mpv.log (likely related to display timing).
 
 ### Log locations
+
 - mpv log: `~/.config/mpv/mpv.log` (overwritten each session)
 - Jellyfin logs: `~/Library/Application Support/JellyfinMpvPlay/data/jellyfin-mpv-play-*.log`
 
 ### Key commands for debugging
+
 - `i` shows the stats overlay once, `I` toggles it. Shows dropped frames, sync, codec info, and the `Display:` line with output luminance in cd/m²
 - `?` shows the Active Key Bindings page (stats page 4)
 - `n` toggles deband
@@ -304,12 +342,14 @@ the key. Every key above comes from mpv's compiled-in default `input.conf`, not
 from the copy in this repo, which only adds the four custom bindings.
 
 ### Custom keybinds (input.conf)
+
 - `Ctrl+g` cycles the RAVU stack, the ArtCNN stack, and off
 - `Ctrl+h` toggles SSimDownscaler on and off
 - `n` toggles deband (changed from `b` to avoid a ModernX conflict)
 - `k` toggles sub-ass-override (force or no)
 
 ## Version history
+
 - 2025-12-21: mpv 0.41.0 released (gpu-next now default, Vulkan hwdec preferred)
 - 2026-02-12: mpv 0.41.0_2, libplacebo 7.360.0 revision bump
 - 2026-03-18: mpv 0.41.0_4, ffmpeg 8.1 revision bump
@@ -321,5 +361,6 @@ from the copy in this repo, which only adds the four custom bindings.
 - 2026-11-16: mpv 0.42.0_1, new curl network backend (HTTP/2, connection reuse), context menu on right-click, libplacebo 7.387.0 (currently installed)
 
 ## Credits and inspiration
+
 - classicjazz/mpv-config, a macOS mpv configuration guide with shader recommendations
 - SoM-MPV-Config, an anime-focused mpv config with colorspace profiles and SDH filtering
