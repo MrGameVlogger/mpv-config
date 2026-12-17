@@ -30,7 +30,7 @@
 - Sync procedure for either: copy the file, run `diff` to confirm it is
   identical, open a PR here, merge, then run `git -C ~/.config/mpv pull`.
   Update the version pin and notes in this file in the same PR.
-- All changes go through PRs, even docs (see the fork's PR workflow).
+- All changes go through PRs, even docs.
 
 ## Configuration philosophy
 - Do NOT remove or change settings without asking, even if they appear unused.
@@ -51,7 +51,7 @@
 - `hwdec=auto-copy` is required (not zero-copy) because scripts need CPU-side frame access.
 - `hwdec=videotoolbox` (zero-copy) was tested but results were inconclusive. It was tested during the display-sync debugging period, so the frame drops observed may have been caused by the broken display timing rather than the decode mode itself.
 - `hwdec-codecs=all` enables hardware decoding for all codecs.
-- `hwdec-threads=4` provides dedicated threads for the VideoToolbox copy-back path.
+- `hwdec-threads=4` sets frame and slice threading in libavcodec's hardware decoder. mpv's default is already 4.
 - `vd-lavc-threads=0` auto-detects the decoder thread count (was hardcoded to 8).
 
 ### FFmpeg 9.0
@@ -279,11 +279,15 @@ All shaders are in the `shaders/` directory and applied via conditional profiles
 - Jellyfin logs: `~/Library/Application Support/JellyfinMpvPlay/data/jellyfin-mpv-play-*.log`
 
 ### Key commands for debugging
-- `i` or `I` toggles the stats overlay (shows dropped frames, sync, codec info)
-- `Shift+I` shows the detailed stats page
+- `i` shows the stats overlay once, `I` toggles it. Shows dropped frames, sync, codec info, and the `Display:` line with output luminance in cd/m²
+- `?` shows the Active Key Bindings page (stats page 4)
 - `n` toggles deband
 - `j` or `J` cycles subtitles
 - `#` cycles audio tracks
+
+Note that `stats.lua` registers its bindings by name only and passes `nil` for
+the key. Every key above comes from mpv's compiled-in default `input.conf`, not
+from the copy in this repo, which only adds the four custom bindings.
 
 ### Custom keybinds (input.conf)
 - `Ctrl+g` cycles the RAVU stack, the ArtCNN stack, and off

@@ -137,7 +137,7 @@ These shaders are not in auto-profiles but can be toggled via keybinds.
 | `gpu-context=macvk` | macOS Vulkan context | macOS-specific Vulkan context |
 | `hwdec=auto-copy` | Hardware decoding | Auto-select best HW decoder, copy frames to CPU for script compatibility |
 | `hwdec-codecs=all` | All codecs | Enable hardware decoding for all codecs |
-| `hwdec-threads=4` | 4 threads | Dedicated threads for VideoToolbox copy-back path |
+| `hwdec-threads=4` | 4 threads | Frame and slice threading in libavcodec's hardware decoder. mpv's default is already 4 |
 | `vd-lavc-threads=0` | Auto | Auto-detect decoder thread count |
 | `vulkan-async-transfer=yes` | Async | Async texture uploads through MoltenVK |
 | `vulkan-async-compute=yes` | Async | Async compute shaders |
