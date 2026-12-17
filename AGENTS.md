@@ -135,6 +135,11 @@
   - `sub-font="Gandhi Sans"`, `sub-font-size=50`, `sub-color="#FFFFFF"`
   - `sub-margin-y=40`, `sub-border-size=2.4`, `sub-border-color="#FF000000"`
   - `sub-shadow-color="#A0000000"`, `sub-shadow-offset=0.75`, `sub-bold=yes`
+- Gandhi Sans ships in `fonts/GandhiSans-*.otf`, so the subtitle font works
+  without being installed system-wide. `sub-bold=yes` needs
+  `GandhiSans-Bold.otf`, so keep all four styles. Keep non-font files out of
+  `fonts/`: mpv attempts to load every file there and logs an error for each
+  one. That is why `LICENSE-GandhiSans.txt` sits at the repo root.
 
 ### Languages
 - Subtitle priority: enm (Middle English), eng, en (honorifics before English).
@@ -170,12 +175,18 @@
 
 ## Scripts
 
-Vendored scripts keep their upstream licenses; the repo's MIT `LICENSE` covers
-the configuration itself, not the files in `scripts/`. Known terms:
+Vendored scripts and fonts keep their upstream licenses; the repo's MIT
+`LICENSE` covers the configuration itself, not the files in `scripts/` or
+`fonts/`. Known terms:
 `trickplay-jf-osc.lua` is GPL-3.0-or-later for the jellyfin-mpv-shim-derived
 parts (Material icon data Apache-2.0, mpv `osc.lua` base terms, see its repo
-`LICENSE.md`); `thumbfast.lua` and `backup/thumbfast-upstream.lua` are MPL-2.0
-(in-file headers).
+`LICENSE.md`); `thumbfast.lua` and
+`backup/thumbfast-upstream.lua` are MPL-2.0 (in-file headers);
+`fonts/fluent-system-icons.ttf` is MIT (c) 2020 Microsoft Corporation;
+`fonts/GandhiSans-*.otf` carries Librerias Gandhi S.A. de C.V.'s own terms,
+which permit redistribution but forbid modifying the fonts and forbid selling
+or renting them. See `LICENSE-GandhiSans.txt`, generated from the license
+record embedded in the font files themselves.
 
 ### trickplay-jf-osc.lua
 - Jellyfin-styled OSC with built-in Trickplay support.
