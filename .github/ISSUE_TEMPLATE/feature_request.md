@@ -1,9 +1,9 @@
 ---
 name: Feature Request
 about: Suggest a change or addition
-title: ''
+title: ""
 labels: enhancement
-assignees: ''
+assignees: ""
 ---
 
 **Description**
