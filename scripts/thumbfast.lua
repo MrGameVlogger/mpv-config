@@ -8,8 +8,8 @@
 -- Trickplay support added for Jellyfin integration
 --
 -- Requirements:
---   - curl (system default at /usr/bin/curl)
---   - ffmpeg (must be in PATH)
+--   - curl (probed at startup from the common install locations, then PATH)
+--   - ffmpeg (probed at startup from the common install locations, then PATH)
 --   - Jellyfin server with Trickplay enabled
 --   - Any thumbfast-compatible OSC (ModernX, uosc, etc.)
 --
@@ -43,6 +43,8 @@ local options = {
     hwdec = false,
     direct_io = false,
     mpv_path = "mpv",
+    ffmpeg_path = "",
+    curl_path = "",
     cache_max_mb = 2048,
     tls_verify = true,
     cacert = ""
@@ -81,16 +83,62 @@ local trickplay = {
 local CURL = "curl"
 local FFMPEG = "ffmpeg"
 
--- Find ffmpeg at startup (macOS Homebrew or system)
-local function find_ffmpeg()
-    local paths = {"/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"}
+-- Resolve an external tool at startup. Probes the locations the common
+-- package managers install into, per OS, then falls back to the bare name so
+-- PATH is always the last resort. Only existence is checked: these are
+-- executables and are never run here.
+local function find_binary(name)
+    local platform = mp.get_property("platform") or "linux"
+    local windows = platform == "windows"
+    local file = windows and (name .. ".exe") or name
+    local sep = windows and "\\" or "/"
+    local paths = {}
+    -- Join an optional base directory with an optional subpath. A missing
+    -- base directory skips the candidate entirely.
+    local function add(base, sub)
+        if base and base ~= "" then
+            paths[#paths + 1] = base .. (sub or "") .. sep .. file
+        end
+    end
+    if windows then
+        add(os.getenv("LOCALAPPDATA"), "\\Microsoft\\WinGet\\Links")   -- winget, user scope
+        add(os.getenv("USERPROFILE"), "\\scoop\\shims")                 -- Scoop
+        add(os.getenv("ProgramData"), "\\chocolatey\\bin")              -- Chocolatey, machine scope
+        add(os.getenv("LOCALAPPDATA"), "\\Programs\\chocolatey\\bin")   -- Chocolatey, user scope
+        add(os.getenv("ProgramFiles"), "\\ffmpeg\\bin")                 -- ffmpeg build installers
+        add(os.getenv("ProgramFiles(x86)"), "\\ffmpeg\\bin")
+        add(os.getenv("SystemDrive") or "C:", "\\ffmpeg\\bin")          -- manual install convention
+        add(os.getenv("SystemRoot") or "C:\\Windows", "\\System32")     -- curl.exe ships with Windows
+    else
+        local home = os.getenv("HOME") or ""
+        add("/opt/homebrew/bin")            -- Homebrew, Apple Silicon
+        add("/usr/local/bin")               -- Homebrew on Intel macOS, BSD packages, manual installs
+        add("/opt/local/bin")               -- MacPorts
+        add("/usr/pkg/bin")                 -- NetBSD pkgsrc
+        add("/snap/bin")                    -- Snap
+        add("/run/current-system/sw/bin")   -- NixOS, nix-darwin
+        if home ~= "" then add(home, "/.nix-profile/bin") end   -- Nix user profile
+        add("/opt/ffmpeg/bin")              -- manual install under /opt
+        add("/usr/bin")                     -- distro packages, and the macOS system curl
+    end
     for _, p in ipairs(paths) do
         local f = io.open(p, "r")
         if f then f:close(); return p end
     end
-    return "ffmpeg"  -- fallback to PATH
+    return name  -- fallback to PATH
 end
-FFMPEG = find_ffmpeg()
+
+-- An explicit path in thumbfast.conf wins over the probe. Paths are expanded,
+-- so ~~/ and friends work, matching how cacert is handled.
+local function resolve_binary(name, override)
+    if override and override ~= "" then
+        return mp.command_native({"expand-path", override})
+    end
+    return find_binary(name)
+end
+
+FFMPEG = resolve_binary("ffmpeg", options.ffmpeg_path)
+CURL = resolve_binary("curl", options.curl_path)
 
 -- Helper to run subprocesses with correct PATH on macOS
 local os_name = mp.get_property("platform") or "linux"
