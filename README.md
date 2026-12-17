@@ -312,7 +312,7 @@ These are active when no GLSL shader handles the scaling step (unusual resolutio
 | `scripts/` | Lua scripts: OSC, thumbnails, SponsorBlock, track selection |
 | `shaders/` | GLSL shaders: upscaling, chroma, anti-ringing, sharpening |
 | `script-opts/` | Script configuration: per-script settings |
-| `fonts/` | Custom fonts: Fluent System Icons for OSC |
+| `fonts/` | Custom fonts: Gandhi Sans for subtitles, Fluent System Icons for OSC |
 
 ## Keybindings
 
@@ -353,4 +353,4 @@ cp -r fonts/ ~/.config/mpv/
 
 ## License
 
-Configuration files are MIT licensed (see [LICENSE](LICENSE)). Bundled scripts and shaders are subject to their respective licenses (MPL-2.0, GPL-3.0, MIT, Apache-2.0, see individual files).
+Configuration files are MIT licensed (see [LICENSE](LICENSE)). Bundled scripts and shaders carry their own licenses (MPL-2.0, GPL-3.0, MIT, Apache-2.0, see individual files). The Gandhi Sans subtitle font is not MIT. Its terms allow redistribution but forbid modifying or selling the fonts. See [LICENSE-GandhiSans.txt](LICENSE-GandhiSans.txt).

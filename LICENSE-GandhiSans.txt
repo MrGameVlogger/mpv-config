@@ -1,0 +1,35 @@
+Gandhi Sans font license
+========================
+
+fonts/GandhiSans-*.otf is the Gandhi Sans typeface, version 1.001, copied here
+unmodified.
+
+  Typeface:  Gandhi Sans, version 1.001
+  Designers: Cristobal Henestrosa & Raul Plancarte, in collaboration with
+             David Kimura & Gabriela Varela
+  Copyright: Copyright (c) 2012 by Librerias Gandhi S.A. de C.V.
+             All rights reserved.
+  Trademark: Gandhi Sans is a trademark of Librerias Gandhi S.A. de C.V.
+  Origin:    Typeface designed for Librerias Gandhi, the leading bookstore
+             chain in Mexico. http://www.gandhi.com.mx/
+
+These files are NOT covered by the MIT license in LICENSE. They carry their own
+terms. Shipping them in a public repository is allowed by the "Distribute the
+fonts to anyone you wish" clause below.
+
+Two rules apply to these files specifically. Do not modify the fonts in a font
+editor, and do not sell or rent them out.
+
+The text below is reproduced verbatim from the license record embedded in each
+font file (name table nameID 13). It is stored there as one continuous string,
+so it is reproduced here as one continuous string rather than reflowed.
+
+=============================================================================
+
+[The English version of this License is reproduced below.][El texto en espanol se presenta sin acentos ni diacriticos de modo intencional.]Reglas de usoUsted puede:-Instalar las fuentes tipograficas en tantos dispositivos como desee.-Distribuir las fuentes tipograficas a quienes desee.-Utilizar las fuentes tipograficas en documentos comerciales y no comerciales.-Guardar las fuentes tipograficas en un formato que se adapte mejor a sus propositos.Pero no puede:-Modificar las fuentes tipograficas en un programa de edicion tipografica.-Vender o rentar las fuentes tipograficas.Notas:-Las fuentes tipograficas y cualquier otro material escrito o electronico que las acompanen se proporcionan en su estado actual sin garantia de ninguna especie, expresa o implicita. Los autores no garantizan que las funciones contenidas en las fuentes tipograficas seran las mismas que las requeridas por el usuario.-Los autores no seran responsables por danos directos, indirectos, consecuentes o incidentales (incluyendo los danos por perdida de ganancias, interrupcion del negocio, perdida de informacion y similares) que surjan del uso o incapacidad de uso de las fuentes tipograficas.---Conditions of useYou may:-Install the fonts on as many devices as you wish.-Distribute the fonts to anyone you wish.-Use the fonts in any commercial or non-commercial document.-Save the fonts in a format that would best fit your purposes.You may not:-Modify the fonts in a font editor software.-Sell or rent out the fonts.Notes:-The fonts and any other accompanying written or electronic materials are provided "as is" without warranty of any kind, expressed or implied. The authors do not warrant that the functions contained in the fonts will meet the user's requirements.-The authors shall not be liable for any direct, indirect, consequential, or incidental damages (including damages from loss of business profits, business interruption, loss of business information, and the like) arising out of the use of or inability to use the fonts.
+
+=============================================================================
+
+Every one of the four files carries this same record. Verified by reading the
+name table of each. This file was generated from those embedded records rather
+than transcribed by hand.
