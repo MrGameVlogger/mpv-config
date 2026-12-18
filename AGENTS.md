@@ -262,8 +262,12 @@ record embedded in the font files themselves.
   override the probe for unusual installs.
 - Config: script-opts/thumbfast.conf
 - Upstream backup: `backup/thumbfast-upstream.lua` (verified exact copy from GitHub; kept out of `scripts/` because mpv attempts to load every file there).
-- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.0),
-  kept byte-identical with its `thumbfast-jellyfin.lua`. (A one-time
+- Synced from https://github.com/MrGameVlogger/thumbfast-jellyfin (v1.3.1),
+  kept byte-identical with its `thumbfast-jellyfin.lua`. v1.3.1 fixes
+  Trickplay on Windows: mpv never delivers `subprocess` `stdin_data` there,
+  so the curl stdin config sent no auth header and the server returned 401;
+  the header now rides a temp config file with `-K`, which is
+  platform-neutral. (A one-time
   `--demuxer-readahead-secs=600` and `--demuxer-max-bytes=2048MiB` worker
   patch was dropped when the byte-identical sync began; the worker's demuxer
   args are upstream's.)

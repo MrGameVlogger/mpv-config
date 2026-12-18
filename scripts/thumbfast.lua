@@ -156,13 +156,33 @@ local function run_subprocess(args, async, callback, stdin_data)
 end
 
 -- curl never hangs the player: bounded connect and total times. The auth
--- header travels via curl's stdin config (-K -) so the token is not visible
--- in the process list.
+-- header travels via a curl config file so the token is not visible in the
+-- process list. mpv's stdin_data never reaches the child process on Windows
+-- (curl -K - then reads an empty config and every request comes back 401
+-- with curl exiting 0), so the config goes to a temp file instead of stdin.
+-- The auth config holds the token; shutdown() drops it on a graceful quit
+-- (window close, q). Client stop paths force-kill the player (taskkill /T /F
+-- on Windows), so nothing can run then - a leftover file is simply
+-- overwritten at next use.
+local auth_config_path, auth_config_key
 local function curl_config(api_key)
-    local key = tostring(api_key):gsub("\\", "\\\\"):gsub('"', '\\"')
-    return "header = \"Authorization: MediaBrowser Token=\\\"" .. key .. "\\\"\"\n"
+    api_key = tostring(api_key)
+    if auth_config_path and auth_config_key == api_key then
+        return auth_config_path
+    end
+    local key = api_key:gsub("\\", "\\\\"):gsub('"', '\\"')
+    local path = (os.getenv("TEMP") or os.getenv("TMPDIR") or "/tmp") .. "/thumbfast-jellyfin-auth.conf"
+    local f = io.open(path, "w")
+    if not f then
+        mp.msg.error("cannot write curl auth config " .. path)
+        return nil
+    end
+    f:write("header = \"Authorization: MediaBrowser Token=\\\"" .. key .. "\\\"\"\n")
+    f:close()
+    auth_config_path, auth_config_key = path, api_key
+    return path
 end
-local function curl_args(url, extra)
+local function curl_args(url, extra, cfg)
     local args = {CURL, "-sS", "--connect-timeout", "5", "--max-time", "60", "-L"}
     if not options.tls_verify then
         table.insert(args, "-k")
@@ -170,8 +190,10 @@ local function curl_args(url, extra)
     if options.cacert ~= "" then
         table.insert(args, "--cacert=" .. options.cacert)
     end
-    table.insert(args, "-K")
-    table.insert(args, "-")
+    if cfg then
+        table.insert(args, "-K")
+        table.insert(args, cfg)
+    end
     for _, a in ipairs(extra or {}) do table.insert(args, a) end
     table.insert(args, url)
     return args
@@ -295,27 +317,50 @@ local function extract_jellyfin_info(path)
     return nil, nil, nil
 end
 
-local function get_user_id_async(server, api_key, callback)
+-- The lookup retries before giving up: a transient failure (a network blip)
+-- used to disable Trickplay for the whole session on the first miss. /Users
+-- stays the legacy fallback - it returns every user to any caller, so
+-- users[1] can be the wrong one.
+local user_id_attempts = 3
+local user_id_retry_delay = 2
+
+local function get_user_id_async(server, api_key, callback, attempt)
+    attempt = attempt or 1
     local cfg = curl_config(api_key)
-    run_subprocess(curl_args(server.."/Users/Me"), true, function(_, result)
+    local function retry_or_fail()
+        if attempt < user_id_attempts then
+            mp.add_timeout(user_id_retry_delay, function()
+                get_user_id_async(server, api_key, callback, attempt + 1)
+            end)
+        else
+            callback(nil)
+        end
+    end
+    run_subprocess(curl_args(server.."/Users/Me", nil, cfg), true, function(_, result)
         if result and result.status == 0 and result.stdout then
             local me = mp.utils.parse_json(result.stdout)
             if me and me.Id then return callback(me.Id) end
         end
         -- older servers without /Users/Me
-        run_subprocess(curl_args(server.."/Users"), true, function(_, r2)
+        run_subprocess(curl_args(server.."/Users", nil, cfg), true, function(_, r2)
             if r2 and r2.status == 0 and r2.stdout then
                 local users = mp.utils.parse_json(r2.stdout)
                 if users and users[1] and users[1].Id then return callback(users[1].Id) end
             end
-            callback(nil)
-        end, cfg)
-    end, cfg)
+            -- surface why the lookup failed, not just that it did
+            local last = r2 or result
+            mp.msg.warn(string.format("user lookup failed (attempt %d/%d): status=%s error=%q me=%q users=%q",
+                attempt, user_id_attempts,
+                tostring(last and last.status), tostring(last and last.error_string),
+                (result and result.stdout or ""):sub(1, 80), (r2 and r2.stdout or ""):sub(1, 80)))
+            retry_or_fail()
+        end)
+    end)
 end
 
 local function get_trickplay_info_async(server, item_id, api_key, user_id, callback)
     local url = string.format("%s/Users/%s/Items/%s", server, user_id, item_id)
-    run_subprocess(curl_args(url), true, function(_, result)
+    run_subprocess(curl_args(url, nil, curl_config(api_key)), true, function(_, result)
         local json = result and result.status == 0 and result.stdout and mp.utils.parse_json(result.stdout)
         if not (json and json.Trickplay) then return callback(nil) end
         -- Two server shapes exist:
@@ -352,20 +397,20 @@ local function get_trickplay_info_async(server, item_id, api_key, user_id, callb
         if not (w > 0 and h > 0) then return callback(nil) end
         callback({width=w, height=h, interval=ti.Interval or 10000,
             tiles_x=ti.TileWidth or 10, tiles_y=ti.TileHeight or 10, thumbnail_count=ti.ThumbnailCount or 0})
-    end, curl_config(api_key))
+    end)
 end
 
 local function download_trickplay_tile_async(server, item_id, api_key, width, index, callback)
     local url = string.format("%s/Videos/%s/Trickplay/%d/%d.jpg", server, item_id, width, index)
     local tmpfile = os.tmpname()..".jpg"
-    run_subprocess(curl_args(url, {"-o", tmpfile}), true, function(_, result)
+    run_subprocess(curl_args(url, {"-o", tmpfile}, curl_config(api_key)), true, function(_, result)
         if result and result.status == 0 then
             local f = io.open(tmpfile, "rb")
             if f then local sz = f:seek("end"); f:close(); if sz and sz > 0 then return callback(tmpfile) end end
         end
         os.remove(tmpfile)
         callback(nil)
-    end, curl_config(api_key))
+    end)
 end
 
 local function cleanup_trickplay()
@@ -1487,6 +1532,7 @@ local function shutdown()
     cleanup_trickplay()
     run("quit")
     remove_thumbnail_files()
+    if auth_config_path then os.remove(auth_config_path) end
     if os_name ~= "windows" then
         os.remove(options.socket)
         os.remove(options.socket..".run")
