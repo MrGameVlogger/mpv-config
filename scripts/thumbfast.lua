@@ -142,16 +142,19 @@ CURL = resolve_binary("curl", options.curl_path)
 
 -- Helper to run subprocesses with correct PATH on macOS
 local os_name = mp.get_property("platform") or "linux"
-local function run_subprocess(args, async, callback, stdin_data)
+-- No stdin_data in these subprocess calls: mpv never delivers it to the child
+-- on Windows (see the curl_config comment below). Feed children via args or
+-- files instead.
+local function run_subprocess(args, async, callback)
     local env = nil
     if os_name == "darwin" then
         local path = os.getenv("PATH") or ""
         env = "PATH=" .. path .. ":/opt/homebrew/bin:/usr/local/bin"
     end
     if async then
-        return mp.command_native_async({name="subprocess", playback_only=true, capture_stdout=true, capture_stderr=true, args=args, env=env, stdin_data=stdin_data or ""}, callback)
+        return mp.command_native_async({name="subprocess", playback_only=true, capture_stdout=true, capture_stderr=true, args=args, env=env}, callback)
     else
-        return mp.command_native({name="subprocess", capture_stdout=true, capture_stderr=true, playback_only=false, args=args, env=env, stdin_data=stdin_data or ""})
+        return mp.command_native({name="subprocess", capture_stdout=true, capture_stderr=true, playback_only=false, args=args, env=env})
     end
 end
 
