@@ -41,6 +41,9 @@
 - Keep config clean but don't sacrifice functionality for minimalism.
 - When making changes, explain what and why before editing.
 - Prefer commenting out over deleting when disabling features.
+- Configure from the docs, not from memory: before touching a setting, read
+  what the mpv manual (or the relevant upstream doc) actually says, quote it
+  in the PR, and verify behavior with a test when the claim matters.
 
 ## Known issues and quirks
 
@@ -73,6 +76,27 @@
 - The shader chain handles both but is more demanding on 10-bit content.
 - At 3456x2234 Retina with 120Hz, the full shader chain works fine with audio sync.
 
+### Stream blips used to pause playback (2026-12-23)
+
+- A network blip mid-film surfaces in mpv as a momentary EOF. `--keep-open` is
+  documented to "act like `set pause yes` on EOF, unless the
+  `--keep-open-pause=no` option is set" (mpv manual), so the player paused and
+  never resumed on its own.
+- `[protocol.http]` now sets `keep-open-pause=no` and FFmpeg's http reconnect
+  options through `stream-lavf-o` (the stream layer, where libavformat stream
+  AVOptions belong). The per-option citations are in mpv.conf.
+- Verified with a drop proxy that severs the stream mid-playback: with these
+  options the reconnect resumes at the exact byte offset and playback
+  continues in the same window.
+- `cache-pause=yes` is unrelated and stays: that is mpv's "buffering" mode and
+  it unpauses by itself when data is available again.
+- Sources: the mpv manual, the FFmpeg protocols doc (http), and
+  `ffmpeg -h protocol=http` for the build's own option summary. The build's
+  summary for `reconnect_delay_max` reads "max reconnect delay in seconds
+  after which to give up" but the observed behavior (90 reconnects over two
+  minutes with the value at 5) shows it caps the per-retry backoff;
+  `reconnect_delay_total_max` is the give-up budget.
+
 ## mpv.conf structure
 
 ### Audio
@@ -101,7 +125,7 @@
 - `demuxer-max-back-bytes=2048M` allows a large rewinding buffer.
 - `demuxer-readahead-secs=90` buffers 90 seconds ahead for streaming.
 - `demuxer-hysteresis-secs=10` is the cache hysteresis threshold.
-- `cache-pause=yes` pauses playback when the buffer is empty (prevents playback issues during streaming).
+- `cache-pause=yes` pauses playback when the buffer is empty (prevents playback issues during streaming). mpv calls this "buffering" and unpauses automatically once data is available again (`--cache-pause` in the manual).
 
 ### Playback
 
@@ -109,6 +133,10 @@
 - `interpolation=no` is disabled (it requires a display-sync mode).
 - `hr-seek=absolute` gives precise seeking.
 - `keep-open=yes` keeps the window open after playback ends.
+- `keep-open-pause=no` is set for HTTP streams only (see `[protocol.http]`).
+  The manual documents that `--keep-open` "will act like `set pause yes` on
+  EOF, unless the `--keep-open-pause=no` option is set", and a network blip
+  surfaces as a momentary EOF.
 - `save-position-on-quit=yes` resumes from the last position.
 - `save-watch-history=yes` tracks watch history.
 - `autocreate-playlist=same` adds files from the same directory automatically.
@@ -364,6 +392,10 @@ from the copy in this repo, which only adds the four custom bindings.
 - 2026-08-31: mpv 0.41.0_9, ffmpeg 9.0.1 bugfix, Vapoursynth 74+ backport
 - 2026-09-22: mpv 0.41.0_10, ffmpeg 9.0.2 revision bump
 - 2026-11-16: mpv 0.42.0_1, new curl network backend (HTTP/2, connection reuse), context menu on right-click, libplacebo 7.387.0 (currently installed)
+
+- 2026-12-23: stream resilience for HTTP: `[protocol.http]` gains
+  `keep-open-pause=no` and FFmpeg's http reconnect options via
+  `stream-lavf-o`. A network blip used to leave playback paused forever.
 
 ## Credits and inspiration
 
